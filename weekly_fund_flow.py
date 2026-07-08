@@ -136,9 +136,9 @@ def analyze_money_flow(ticker, name, period="3mo"):
 def summarize_group(results, title, detail=False):
     """Generate group summary"""
     if not results:
-        return f"**{title}**\n  获取失败\n"
+        return f"<b>{title}</b>\n  获取失败\n"
 
-    lines = [f"**{title}**"]
+    lines = [f"<b>{title}</b>"]
     for r in results:
         if "error" in r:
             lines.append(f"  ❌ {r['ticker']} ({r['name']}): {r['error']}")
@@ -162,10 +162,9 @@ def generate_report_text():
 
     lines.append(f"📊 <b>美股资金流向周报 — Week {week_num}</b>")
     lines.append(f"<i>生成时间: {now} ET</i>")
-    lines.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+    lines.append("")
 
     # 1) Indices
-    lines.append("")
     idx_results = []
     for t, n in INDICES.items():
         r = analyze_money_flow(t, n)
@@ -222,8 +221,7 @@ def generate_report_text():
 
     # 4) Summary conclusion
     lines.append("")
-    lines.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-    lines.append("")
+    lines.append("━━━━━ 本周小结 ━━━━━")
     
     # Count signals
     buy_count = sum(1 for r in wl_results if "error" not in r and r["signal"] in ("buy", "mild_buy"))
