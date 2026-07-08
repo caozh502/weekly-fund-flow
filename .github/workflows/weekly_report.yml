@@ -1,0 +1,28 @@
+name: Weekly Fund Flow Report
+
+on:
+  schedule:
+    # 每周一 美东 6:00 AM = UTC 10:00（夏令时）
+    - cron: '0 10 * * 1'
+  workflow_dispatch:  # 支持手动触发
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install yfinance pandas numpy python-telegram-bot
+
+      - name: Generate & send fund flow report
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: python scripts/send_report.py

@@ -154,31 +154,33 @@ def summarize_group(results, title, detail=False):
 
 
 # ── Main ────────────────────────────────────────────────────────────
-def main():
+def generate_report_text():
+    """Generate the report and return as a string"""
+    lines = []
     now = datetime.now(timezone(timedelta(hours=-4))).strftime("%Y-%m-%d %H:%M")
     week_num = datetime.now().isocalendar()[1]
 
-    print(f"📊 **美股资金流向周报 — Week {week_num}**")
-    print(f"_生成时间: {now} ET_\n")
-    print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+    lines.append(f"📊 <b>美股资金流向周报 — Week {week_num}</b>")
+    lines.append(f"<i>生成时间: {now} ET</i>")
+    lines.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 
     # 1) Indices
-    print()
+    lines.append("")
     idx_results = []
     for t, n in INDICES.items():
         r = analyze_money_flow(t, n)
         if r:
             idx_results.append(r)
-    print(summarize_group(idx_results, "📌 主要指数"))
+    lines.append(summarize_group(idx_results, "📌 主要指数"))
 
     # 2) Sectors
-    print()
+    lines.append("")
     sec_results = []
     for t, n in SECTORS.items():
         r = analyze_money_flow(t, n)
         if r:
             sec_results.append(r)
-    print(summarize_group(sec_results, "🏭 行业板块"))
+    lines.append(summarize_group(sec_results, "🏭 行业板块"))
 
     # Sector ranking
     sec_sorted = sorted(
@@ -186,22 +188,22 @@ def main():
         key=lambda x: x["cmf"],
         reverse=True,
     )
-    print()
-    print("**🔥 资金流入TOP3（按CMF排序）:**")
+    lines.append("")
+    lines.append("<b>🔥 资金流入TOP3（按CMF排序）:</b>")
     for r in sec_sorted[:3]:
-        print(f"  ✅ {r['ticker']} {r['name']} CMF={r['cmf']:+.3f} MFI={r['mfi']:.0f}")
-    print("**❄️ 资金流出TOP3:**")
+        lines.append(f"  ✅ {r['ticker']} {r['name']} CMF={r['cmf']:+.3f} MFI={r['mfi']:.0f}")
+    lines.append("<b>❄️ 资金流出TOP3:</b>")
     for r in sec_sorted[-3:]:
-        print(f"  ⚠️ {r['ticker']} {r['name']} CMF={r['cmf']:+.3f} MFI={r['mfi']:.0f}")
+        lines.append(f"  ⚠️ {r['ticker']} {r['name']} CMF={r['cmf']:+.3f} MFI={r['mfi']:.0f}")
 
     # 3) Watchlist
-    print()
+    lines.append("")
     wl_results = []
     for t, n in WATCHLIST.items():
         r = analyze_money_flow(t, n)
         if r:
             wl_results.append(r)
-    print(summarize_group(wl_results, "🔭 自选个股"))
+    lines.append(summarize_group(wl_results, "🔭 自选个股"))
 
     # Strong signals
     strong_flows = [
@@ -209,19 +211,19 @@ def main():
         if "error" not in r and r["signal"] in ("buy", "sell")
     ]
     if strong_flows:
-        print()
-        print("**⚠️ 资金流异常信号:**")
+        lines.append("")
+        lines.append("<b>⚠️ 资金流异常信号:</b>")
         for r in strong_flows:
             direction = "⚠️流入异常" if r["signal"] == "buy" else "🔴流出压力"
-            print(
+            lines.append(
                 f"  {direction} {r['ticker']} {r['name']} "
                 f"MFI={r['mfi']:.0f} CMF={r['cmf']:+.3f}"
             )
 
     # 4) Summary conclusion
-    print()
-    print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-    print()
+    lines.append("")
+    lines.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+    lines.append("")
     
     # Count signals
     buy_count = sum(1 for r in wl_results if "error" not in r and r["signal"] in ("buy", "mild_buy"))
@@ -229,18 +231,24 @@ def main():
     sec_buy = sum(1 for r in sec_results if "error" not in r and r["signal"] in ("buy", "mild_buy"))
     sec_sell = sum(1 for r in sec_results if "error" not in r and r["signal"] in ("sell", "mild_sell"))
 
-    print(f"📋 **本周小结**")
+    lines.append("<b>📋 本周小结</b>")
     if sec_buy > sec_sell:
-        print(f"  行业板块整体资金 {sec_buy}个流入 / {sec_sell}个流出，市场偏乐观")
+        lines.append(f"  行业板块整体资金 {sec_buy}个流入 / {sec_sell}个流出，市场偏乐观")
     else:
-        print(f"  行业板块整体资金 {sec_buy}个流入 / {sec_sell}个流出，市场偏谨慎")
+        lines.append(f"  行业板块整体资金 {sec_buy}个流入 / {sec_sell}个流出，市场偏谨慎")
     
     if buy_count >= sell_count:
-        print(f"  关注个股 {buy_count}个资金流入 / {sell_count}个流出")
+        lines.append(f"  关注个股 {buy_count}个资金流入 / {sell_count}个流出")
     else:
-        print(f"  关注个股 {buy_count}个资金流入 / {sell_count}个流出")
-    print()
-    print("⚠️ *数据基于MFI(14) + Chaikin Money Flow(20)技术指标，仅供参考*")
+        lines.append(f"  关注个股 {buy_count}个资金流入 / {sell_count}个流出")
+    lines.append("")
+    lines.append("⚠️ <i>数据基于MFI(14) + Chaikin Money Flow(20)技术指标，仅供参考</i>")
+
+    return "\n".join(lines)
+
+
+def main():
+    print(generate_report_text())
 
 
 if __name__ == "__main__":
